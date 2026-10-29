@@ -30,8 +30,11 @@ workflows:
       - name: Build IPA
         script: |
           LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          # Sans Apple ID valide, LATEST vaut 0 : le compteur Codemagic garantit un numéro croissant.
+          NEXT=$((LATEST + 1))
+          if [ "$BUILD_NUMBER" -gt "$NEXT" ]; then NEXT=$BUILD_NUMBER; fi
           flutter build ipa --release \
-            --build-number=$((LATEST + 1)) \
+            --build-number=$NEXT \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa

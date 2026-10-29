@@ -49,6 +49,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>2S-PAY utilise l'appareil photo pour joindre des photos de biens ou de documents à vos annonces et dossiers.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>2S-PAY ne suit pas votre position. Cette autorisation concerne uniquement les informations de lieu enregistrées dans les photos que vous choisissez de joindre à vos annonces et dossiers.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>2S-PAY utilise le micro lorsque vous enregistrez une vidéo d'un bien à joindre à votre annonce.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
