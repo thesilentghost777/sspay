@@ -23,6 +23,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
   String? _referralCode;
 
   static const _allowedHost = '2s-pay.2s-group.com';
+  // Permet au site de reconnaître l'app iOS (navigator.userAgent).
+  static const _iosUserAgentSuffix = '2SPayApp-iOS';
 
   bool _isAllowedHost(String url) {
     final host = Uri.tryParse(url)?.host ?? '';
@@ -42,7 +44,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
     _initializeWebView(code);
   }
 
-  void _initializeWebView(String? referralCode) {
+  Future<void> _initializeWebView(String? referralCode) async {
     late final PlatformWebViewControllerCreationParams params;
     if (Platform.isAndroid) {
       params = AndroidWebViewControllerCreationParams();
@@ -60,7 +62,25 @@ class _WebViewScreenState extends State<WebViewScreen> {
     if (controller.platform is WebKitWebViewController) {
       (controller.platform as WebKitWebViewController)
           .setAllowsBackForwardNavigationGestures(true);
+
+      try {
+        final userAgent = await controller.getUserAgent();
+        await controller.setUserAgent(
+          '${userAgent ?? ''} $_iosUserAgentSuffix'.trim(),
+        );
+      } catch (e) {
+        debugPrint('User agent unavailable: $e');
+      }
+      if (!mounted) return;
     }
+
+    await controller.setOnJavaScriptAlertDialog((request) async {
+      await _showJavaScriptDialog(request.message, showCancel: false);
+    });
+    await controller.setOnJavaScriptConfirmDialog((request) {
+      return _showJavaScriptDialog(request.message, showCancel: true);
+    });
+    if (!mounted) return;
 
     if (controller.platform is AndroidWebViewController) {
       AndroidWebViewController.enableDebugging(kDebugMode);
@@ -138,6 +158,32 @@ class _WebViewScreenState extends State<WebViewScreen> {
       ..loadRequest(Uri.parse(entryUrl));
 
     setState(() => _controller = controller);
+  }
+
+  Future<bool> _showJavaScriptDialog(
+    String message, {
+    required bool showCancel,
+  }) async {
+    if (!mounted) return false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        content: Text(message),
+        actions: [
+          if (showCancel)
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Annuler'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   @override
