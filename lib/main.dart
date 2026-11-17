@@ -71,18 +71,10 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            Image.asset(
+              'assets/images/logo.png',
               width: 120,
               height: 120,
-              decoration: BoxDecoration(
-                color: const Color(0xFF03469d).withOpacity(0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.home_work_outlined,
-                size: 64,
-                color: Color(0xFF03469d),
-              ),
             ),
             const SizedBox(height: 24),
             const Text(
