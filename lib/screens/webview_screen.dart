@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +22,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
   bool _isLoading = true;
   bool _hasError = false;
   String? _referralCode;
+  DateTime? _lastBackPress;
 
   static const _allowedHost = '2s-pay.2s-group.com';
   // Permet au site de reconnaître l'app iOS (navigator.userAgent).
@@ -194,8 +196,34 @@ class _WebViewScreenState extends State<WebViewScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        if (controller != null && await controller.canGoBack()) {
+        if (controller == null) {
+          SystemNavigator.pop();
+          return;
+        }
+        final currentUrl = await controller.currentUrl() ?? '';
+        final isHome = currentUrl.isEmpty ||
+            Uri.tryParse(currentUrl)?.path == '/' ||
+            currentUrl == ReferralAttribution.webEntryUrl(null);
+
+        if (!isHome && await controller.canGoBack()) {
           await controller.goBack();
+          return;
+        }
+
+        // Sur la page d'accueil : double appui pour quitter
+        final now = DateTime.now();
+        if (_lastBackPress == null ||
+            now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
+          _lastBackPress = now;
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Appuyez à nouveau pour quitter'),
+                duration: Duration(seconds: 2),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
         } else {
           SystemNavigator.pop();
         }
